@@ -15,5 +15,8 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
       - name: Verify repository files
         run: test -f index.html
