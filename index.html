@@ -140,7 +140,16 @@ let carry=false,done={};
 const reveal=w=>{w.classList.add('ok');w.scrollIntoView({block:'nearest'});if(!left())finish()};
 function finish(){if(cur>=P.length-1){stop();say('ختمت المصحف');return}say('أحسنت، الصفحة التالية…');carry=true;turn(1)}
 const fits=(t,w)=>w&&near(norm(t),norm(w.textContent));
-function hear(t,sure){let w=left();if(!w||carry)return false;if(fits(t,w)){reveal(w);return true}if(!sure)return false;let nx=$('q').querySelectorAll('.w:not(.ok)')[1];w.classList.add('bad');if(fits(t,nx)){reveal(w);reveal(nx)}else say('غلط، عيد الكلمة المعلّمة بالأحمر');return true}
+const MQ='الم المص الر المر كهيعص طه طسم طس يس ص حم عسق ق ن'.split(' ');
+const LN={'ا':'الف','ل':'لام','م':'ميم','ص':'صاد','ر':'را','ك':'كاف','ه':'ها','ي':'يا','ع':'عين','ط':'طا','س':'سين','ح':'حا','ق':'قاف','ن':'نون'};
+const bareW=w=>w.textContent.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'');
+const muq=w=>{let y=w.closest('.ay'),[s,a]=y.dataset.y.split(',').map(Number);return y.querySelector('.w')===w&&(a==1||s==42&&a==2)&&MQ.includes(bareW(w))};
+let buf='';
+function letters(t,w,sure){let word=bareW(w),x=norm(t).replace(/ء/g,''),parts=[...word].map(c=>LN[c]),all=parts.join(''),b=buf+x;
+if(x==word||b==all){buf='';reveal(w);return true}
+if(parts.some((_,i)=>parts.slice(0,i+1).join('')==b)){buf=b;return true}
+if(!sure)return false;buf='';w.classList.add('bad');say('اقرأ الحروف بأسمائها واحد واحد');return true}
+function hear(t,sure){let w=left();if(!w||carry)return false;if(muq(w))return letters(t,w,sure);if(fits(t,w)){reveal(w);return true}if(!sure)return false;let nx=$('q').querySelectorAll('.w:not(.ok)')[1];w.classList.add('bad');if(fits(t,nx)){reveal(w);reveal(nx)}else say('غلط، عيد الكلمة المعلّمة بالأحمر');return true}
 function stop(){live=false;rec?.abort();rec=null;$('mic').textContent='🎙 ابدأ'}
 function quit(){stop();rb.hidden=true;$('q').classList.remove('hide')}
 go.onclick=()=>{unsel();$('q').querySelectorAll('.ok,.bad').forEach(w=>w.classList.remove('ok','bad'));$('q').classList.add('hide');rb.hidden=false;say(SR?'اضغط ابدأ واقرأ، أو اضغط على الآية لإظهارها':'الميك غير مدعوم هنا. سمّع ثم اضغط على الآية');$('mic').hidden=!SR};
