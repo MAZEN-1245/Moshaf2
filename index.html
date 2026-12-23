@@ -158,12 +158,15 @@ try{$('pr').checked=localStorage.getItem('pron')!=='0'}catch(e){}
 $('pr').onchange=()=>{try{localStorage.setItem('pron',$('pr').checked?'1':'0')}catch(e){}if(tOn)tStart()};
 document.head.insertAdjacentHTML('beforeend','<style>#q .w.bad.pron{border-bottom-color:#d98200;background:#d982002e}</style>');
 const PR={makharij:'مخرج الحرف',harakat:'الحركة',shadda:'الشدة',madd:'المد',tafkheem:'التفخيم',ghunna:'الغنة',qalqalah:'القلقلة'};
-const loadTl=()=>tlLoad??=import(TL).then(m=>(tMod=m).createTilawa({telemetry:false,tier:$('tier').value,onProgress:p=>{if(tOn)say('تحميل الموديل… '+AR(Math.round(p.fraction*100))+'٪')}})).then(t=>tl=t).catch(e=>{tlLoad=null;throw e});
+const loadTl=()=>tlLoad??=import(TL).then(m=>(tMod=m).createTilawa({telemetry:false,tier:hadr()?'lite':$('tier').value,wordVerifier:!hadr(),onProgress:p=>{if(tOn)say('تحميل الموديل… '+AR(Math.round(p.fraction*100))+'٪')}})).then(t=>tl=t).catch(e=>{tlLoad=null;throw e});
 const wordEl=l=>l&&$('q').querySelector(`.ay[data-y="${l.surah},${l.ayah}"]`)?.querySelectorAll('.w')[l.word-1];
 function passage(){const w=left();if(!w)return null;const[surah,fromAyah]=w.closest('.ay').dataset.y.split(',').map(Number);
 const toAyah=Math.max(...[...$('q').querySelectorAll('.ay')].map(y=>y.dataset.y.split(',').map(Number)).filter(x=>x[0]==surah).map(x=>x[1]));return{surah,fromAyah,toAyah}}
 function upTo(el){for(const w of $('q').querySelectorAll('.w')){if(!w.classList.contains('ok')){w.classList.add('ok');w.scrollIntoView({block:'nearest'})}if(w===el)break}}
 function onEv(e){
+ // الحدر: اكشف بدري من غير انتظار التأكيد، بشرط إن القفزة صغيرة (لحد ٨ كلمات)
+ if(e.type==='position'&&e.state!=='locked'&&hadr()&&$('er')?.checked){const el=wordEl(e.observed?.[0]?.word);
+  const hidden=[...$('q').querySelectorAll('.w:not(.ok)')].slice(0,8);if(el&&hidden.includes(el))e={...e,state:'locked'};else return}
  if(e.type==='position'&&e.state==='locked'){const el=wordEl(e.observed?.[0]?.word);if(!el)return;heard.add(el.closest('.ay').dataset.y);upTo(el);
   const n=left();if(!n||+n.closest('.ay').dataset.y.split(',')[0]!==tPass.surah)tDrain()}
  else if(e.type==='checker')record(e);
@@ -175,7 +178,7 @@ async function tStart(){tEnd();const g=tGen;
  try{const t=await loadTl();if(g!==tGen||!tOn)return;
   tPass=passage();if(!tPass)return;
   const s=t.startMemorization(tPass,policy());s.subscribe(e=>{if(g===tGen)onEv(e)});
-  const m=await t.listen(s);if(g!==tGen){m.stop();return}tSes=s;tMic=m;say($('pr').checked?'بسمعك… (تلاوة + التشكيل)':'بسمعك… (تلاوة من غير تشكيل)')}
+  const m=await t.listen(s);if(g!==tGen){m.stop();return}tSes=s;tMic=m;say(hadr()?'بسمعك… (وضع الحدر)':$('pr').checked?'بسمعك… (تلاوة + التشكيل)':'بسمعك… (تلاوة من غير تشكيل)')}
  catch(e){if(g!==tGen)return;console.error(e);tOn=false;$('mic').textContent='🎙 ابدأ';
   if(e.name==='MicrophoneError')say('الميك مش متاح. اسمح بالإذن وافتح الصفحة من https');
   else say('تلاوة ما اتحمّلتش ('+e.message+'). اتأكد من النت واضغط ابدأ تاني')}}
@@ -254,8 +257,9 @@ $('o').querySelector('details').insertAdjacentHTML('beforebegin',
  '<fieldset><legend>أحكام النطق</legend>'+Object.entries(CATS).map(([k,t])=>`<label style="display:inline-block;margin-inline-end:12px"><input type="checkbox" data-cat="${k}"> ${t}</label>`).join('')+'</fieldset>');
 for(const[id,d]of[['cf','next'],['mc','0.6'],['sc','0']]){$(id).value=ls(id,d);$(id).onchange=()=>{try{localStorage.setItem(id,$(id).value)}catch(e){}if(tOn)tStart()}}
 for(const c of $('o').querySelectorAll('[data-cat]')){c.checked=ls('cat_'+c.dataset.cat,'1')!=='0';c.onchange=()=>{try{localStorage.setItem('cat_'+c.dataset.cat,c.checked?'1':'0')}catch(e){}}}
-const catOn=c=>$('o').querySelector(`[data-cat="${catOf(c)}"]`).checked;
-const policy=()=>({confirm:$('cf').value==='delay'?{after:'delay',ms:2500}:{after:'next-word'},minConfidence:+$('mc').value,countSelfCorrections:$('sc').value==='1',pronunciation:$('pr').checked});
+const hadr=()=>$('hr')?.checked;
+const catOn=c=>hadr()?catOf(c)==='harakat'&&!/length|long/i.test(c):$('o').querySelector(`[data-cat="${catOf(c)}"]`).checked;
+const policy=()=>({confirm:$('cf').value==='delay'?{after:'delay',ms:2500}:{after:'next-word'},minConfidence:+$('mc').value,countSelfCorrections:$('sc').value==='1',pronunciation:hadr()||$('pr').checked});
 // تسميع من تسجيل
 rb.insertAdjacentHTML('beforeend','<button id="fl">📁 من تسجيل</button><input type="file" id="fi" accept="audio/*" hidden>');
 $('fl').onclick=()=>$('fi').click();
@@ -330,5 +334,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ic{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;border:1.5px solid currentColor;box-shadow:0 0 0 2px transparent,0 0 0 3px color-mix(in srgb,var(--gold) 70%,transparent)}
 #gob b,#fbb b{display:block;font-size:.95rem}#gob small,#fbb small{display:block;font-size:.72rem;opacity:.8}
 </style>`);
+// ===== وضع الحدر: تشكيل فقط بالموديل الخفيف =====
+$('prl').insertAdjacentHTML('afterend','<label style="display:block;width:100%;text-align:center;font-size:.85rem"><input type="checkbox" id="hr"> وضع الحدر (تشكيل بس، من غير أحكام)</label>');
+$('hr').checked=ls('hadr','0')==='1';$('prl').hidden=$('hr').checked;
+$('hr').onchange=()=>{try{localStorage.setItem('hadr',$('hr').checked?'1':'0')}catch(e){}$('prl').hidden=$('hr').checked;const was=tOn;stop();fStop();tl?.dispose();tl=null;tlLoad=null;say(was?'اتغيّر الوضع، اضغط ابدأ':'')};
+document.head.insertAdjacentHTML('beforeend','<style>#prl[hidden]{display:none!important}</style>');
+$('hr').parentElement.insertAdjacentHTML('afterend','<label id="erl" style="display:block;width:100%;text-align:center;font-size:.85rem"><input type="checkbox" id="er"> كشف مبكر للكلمات</label>');
+$('er').checked=ls('early','1')==='1';$('er').onchange=()=>{try{localStorage.setItem('early',$('er').checked?'1':'0')}catch(e){}};
+const syncEr=()=>$('erl').hidden=!$('hr').checked;syncEr();$('hr').addEventListener('change',syncEr);
+document.head.insertAdjacentHTML('beforeend','<style>#erl[hidden]{display:none!important}</style>');
 open_(1);
 </script>
