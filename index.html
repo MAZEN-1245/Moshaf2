@@ -138,18 +138,20 @@ const near=(a,b)=>{if(a==b)return true;if(b.length<4||Math.abs(a.length-b.length
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,live=false;
 const go=document.createElement('button');go.textContent='🎙 تسميع';go.style.cssText='display:block;margin:auto;color:var(--gr)';$('q').before(go);
 const rb=document.body.appendChild(document.createElement('div'));rb.id='rb';rb.hidden=true;
-rb.innerHTML='<div id="st"></div><button id="mic">🎙 ابدأ</button><button id="nw">أظهر الكلمة</button><button id="ex">إنهاء</button>';
+rb.innerHTML='<b id="ec"></b><div id="st"></div><button id="mic">🎙 ابدأ</button><button id="nw">أظهر الكلمة</button><button id="ex">إنهاء</button>';
 const left=()=>$('q').querySelector('.w:not(.ok)');
 const say=t=>$('st').textContent=t;
 let carry=false,done={};
 const reveal=w=>{w.classList.add('ok');w.scrollIntoView({block:'nearest'});if(!left())finish()};
-function finish(){if(cur>=P.length-1){stop();say('ختمت المصحف');return}say('أحسنت، الصفحة التالية…');carry=true;turn(1)}
+function finish(){if(cur>=P.length-1){stop();say('ختمت المصحف، الأخطاء: '+AR(errs));return}say('أحسنت، الصفحة التالية…');carry=true;turn(1)}
 const fits=(t,w)=>w&&near(norm(t),norm(w.textContent));
 const MQ='الم المص الر المر كهيعص طه طسم طس يس ص حم عسق ق ن'.split(' ');
 const LN={'ا':'الف','ل':'لام','م':'ميم','ص':'صاد','ر':'را','ك':'كاف','ه':'ها','ي':'يا','ع':'عين','ط':'طا','س':'سين','ح':'حا','ق':'قاف','ن':'نون'};
 const bareW=w=>w.textContent.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'');
 const muq=w=>{let y=w.closest('.ay'),[s,a]=y.dataset.y.split(',').map(Number);return y.querySelector('.w')===w&&(a==1||s==42&&a==2)&&MQ.includes(bareW(w))};
-let buf='',miss=0;
+let buf='',miss=0,errs=0;
+const showE=()=>$('ec').textContent='الأخطاء: '+AR(errs);
+const bad=w=>{if(!w.classList.contains('bad')){w.classList.add('bad');errs++;showE()}};
 const skel=t=>norm(t).replace(/[اء]/g,'');
 const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=c}return p[b.length]};
 const like=(a,b,min)=>a&&b&&1-lev(a,b)/Math.max(a.length,b.length)>=min;
@@ -159,22 +161,23 @@ const LP={'ا':'الف|اليف','ل':'لام|لا','م':'ميم|مين','ص':'�
 function letters(t,w){buf=(buf+norm(t).replace(/ء/g,'')).slice(-30);let re=new RegExp([...bareW(w)].map(c=>'(?:'+LP[c]+')').join('.{0,2}'));if(norm(t)==bareW(w)||re.test(buf)){buf='';return true}say('سمعت: '+buf);return false}
 const pre=['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطان','الرجيم'].map(skel);
 function hear(t,sure){let W=$('q').querySelectorAll('.w:not(.ok)'),w=W[0];if(!w||carry)return false;const ok=(...a)=>{miss=0;buf='';a.forEach(reveal);return true};
-if(muq(w)){if(W[1]&&skel(W[1].textContent).length>2&&match(t,W[1])){w.classList.add('bad');return ok(w,W[1])}if(!sure&&norm(t)!=bareW(w))return false;if(letters(t,w))return ok(w);return true}
+if(muq(w)){if(W[1]&&skel(W[1].textContent).length>2&&match(t,W[1])){bad(w);return ok(w,W[1])}if(!sure&&norm(t)!=bareW(w))return false;if(letters(t,w))return ok(w);return true}
 if(match(t,w))return ok(w);
 if(W[1]&&skel(t)==skel(w.textContent+W[1].textContent))return ok(w,W[1]);
-for(let k=1;k<4;k++)if(W[k]&&skel(t).length>2&&match(t,W[k])){if(!sure)return false;for(let n=0;n<k;n++)W[n].classList.add('bad');return ok(...[...W].slice(0,k+1))}
+for(let k=1;k<4;k++)if(W[k]&&skel(t).length>2&&match(t,W[k])){if(!sure)return false;for(let n=0;n<k;n++)bad(W[n]);return ok(...[...W].slice(0,k+1))}
 if(!sure)return false;
 let y=w.closest('.ay');if(y.querySelector('.w')===w&&y.dataset.y.endsWith(',1')&&pre.includes(skel(t)))return true;
-if(++miss>1){w.classList.add('bad');say('راجع الكلمة المعلّمة بالأحمر، أو اضغط «أظهر الكلمة»')}return true}
+if([...$('q').querySelectorAll('.w.ok')].slice(-6).some(v=>match(t,v)))return true;
+say('غلط، اتعدّت الكلمة المعلّمة بالأحمر');bad(w);reveal(w);return true}
 function stop(){live=false;rec?.abort();rec=null;$('mic').textContent='🎙 ابدأ'}
 function quit(){stop();rb.hidden=true;$('q').classList.remove('hide')}
-go.onclick=()=>{unsel();$('q').querySelectorAll('.ok,.bad').forEach(w=>w.classList.remove('ok','bad'));$('q').classList.add('hide');rb.hidden=false;say(SR?'اضغط ابدأ واقرأ، أو اضغط على الآية لإظهارها':'الميك غير مدعوم هنا. سمّع ثم اضغط على الآية');$('mic').hidden=!SR};
+go.onclick=()=>{unsel();$('q').querySelectorAll('.ok,.bad').forEach(w=>w.classList.remove('ok','bad'));$('q').classList.add('hide');rb.hidden=false;errs=0;showE();say(SR?'اضغط ابدأ واقرأ، أو اضغط على الآية لإظهارها':'الميك غير مدعوم هنا. سمّع ثم اضغط على الآية');$('mic').hidden=!SR};
 $('mic').onclick=()=>{if(live){stop();return}rec=new SR();rec.lang='ar-SA';rec.continuous=true;live=true;$('mic').textContent='⏹ إيقاف';say('بسمعك…');
 rec.interimResults=true;rec.maxAlternatives=5;buf='';miss=0;done={};rec.onstart=()=>done={};
 rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){let r=e.results[i],h=r[0].transcript.trim().split(/\s+/).filter(Boolean),n=done[i]||0;while(n<h.length){let w=left(),x=h[n];for(let j=1;j<r.length;j++){let y=r[j].transcript.trim().split(/\s+/)[n];if(y&&!match(x,w)&&match(y,w))x=y}if(!hear(x,r.isFinal||n<h.length-1))break;n++}done[i]=n}};
 rec.onerror=e=>{if(e.error!='no-speech'){stop();say('الميك مش شغال هنا. سمّع ثم اضغط على الآية')}};
 rec.onend=()=>{if(live)try{rec.start()}catch(x){stop()}};try{rec.start()}catch(x){stop()}};
-$('nw').onclick=()=>{let w=left();if(w)reveal(w)};$('ex').onclick=quit;
+$('nw').onclick=()=>{let w=left();if(w){bad(w);reveal(w)}};$('ex').onclick=()=>{quit();$('d').innerHTML=`<h3>نتيجة التسميع</h3><p>عدد الأخطاء: <b>${AR(errs)}</b></p><form method="dialog"><button>تمام</button></form>`;$('d').showModal()};
 $('q').addEventListener('click',e=>{if(!$('q').classList.contains('hide'))return;e.stopImmediatePropagation();e.stopPropagation();e.target.closest('.ay')?.querySelectorAll('.w').forEach(w=>w.classList.add('ok'));if(!left())finish()},true);
 new MutationObserver(()=>{if(carry){carry=false;$('q').classList.add('hide')}else quit()}).observe($('q'),{childList:true});$('back').addEventListener('click',quit);
 open_(1);
