@@ -140,7 +140,7 @@ async function tStart(){tEnd();const g=tGen;
   const m=await t.listen(s);if(g!==tGen){m.stop();return}tSes=s;tMic=m;say(hadr()?'بسمعك… (وضع الحدر)':$('pr').checked?'بسمعك… (تلاوة + التشكيل)':'بسمعك… (تلاوة من غير تشكيل)')}
  catch(e){if(g!==tGen)return;console.error(e);tOn=false;$('mic').textContent='🎙 ابدأ';
   if(e.name==='MicrophoneError')say('الميك مش متاح. اسمح بالإذن وافتح الصفحة من https');
-  else say('تلاوة ما اتحمّلتش ('+e.message+'). اتأكد من النت واضغط ابدأ تاني')}}
+  else say('تلاوة ما اتحمّلتش ('+[e.stage,e.message,e.cause?.message].filter(Boolean).join(' | ')+'). اتأكد من النت واضغط ابدأ تاني')}}
 const tlClick=()=>{if(tOn){stop();return}tOn=true;$('mic').textContent='⏹ إيقاف';if(tMod)try{Promise.resolve(tMod.prepareMicrophone?.()).catch(()=>{})}catch(e){}say('بجهّز الموديل…');tStart()};
 $('mic').onclick=tlClick;
 const MS={wrong_word:'كلمة غلط',omitted_word:'كلمة ناقصة',added_word:'كلمة زيادة',skipped_passage:'مقطع متخطّى'};
