@@ -156,14 +156,14 @@ const info=c=>INFO[c]||INFO[catOf(c)]||['ملاحظة نطق','راجع نطق �
 const isMem=c=>!!MS[c]||c==='help';
 const elKey=w=>{const y=w.closest('.ay');return y.dataset.y+','+([...y.querySelectorAll('.w')].indexOf(w)+1)};
 const arTxt=v=>{v=[].concat(v??[]).join(' ');return /[\u0621-\u064A]/.test(v)?esc(v):''};
-function add(k,id,x){if(isMem(x.c)&&$('q').classList.contains('shown'))return;if(!E.has(k))E.set(k,new Map());E.get(k).set(id,x);sync()}
+function add(k,id,x){if(!E.has(k))E.set(k,new Map());E.get(k).set(id,x);sync()}
 function record(e){const id=tGen+':'+e.id,l=e.location;
  if(e.state==='resolved'){for(const[k,m]of E){m.delete(id);if(!m.size)E.delete(k)}sync();return}
  if((e.state!=='confirmed'&&e.state!=='uncertain')||!l?.surah)return;if(!MS[e.errorClass]&&!catOn(e.errorClass))return;const n=l.word||1,c=e.errorClass;
  const unc=e.state==='uncertain'&&c!=='skipped_passage',soft=unc||catOf(c)==='ghunna'&&!MS[c]&&n===words(l.surah,l.ayah)[1].filter(isW).length;
  add(`${l.surah},${l.ayah},${n}`,id,{c,soft,exp:arTxt(e.expected),obs:arTxt(e.observed)});
  const el=wordEl({surah:l.surah,ayah:l.ayah,word:n});if(el)el.classList.add('ok');
- if(!unc&&!(isMem(c)&&$('q').classList.contains('shown')))say(info(c)[0]+(el?': '+el.textContent:''));sync()}
+ if(!unc)say(info(c)[0]+(el?': '+el.textContent:''));sync()}
 function sync(){let mem=0,pr=0;for(const m of E.values()){const x=[...m.values()];if(x.some(v=>isMem(v.c)&&!v.soft))mem++;else if(x.some(v=>!v.soft))pr++}
  errs=mem+pr;$('ec').innerHTML=`<span class="chip m">حفظ ${AR(mem)}</span><span class="chip p">نطق ${AR(pr)}</span>`;
  for(const w of $('q').querySelectorAll('.w')){const m=E.get(elKey(w)),x=m?[...m.values()]:[];const hm=x.some(v=>isMem(v.c)&&!v.soft),hp=!hm&&x.some(v=>!v.soft);
@@ -249,7 +249,7 @@ $('prl').insertAdjacentHTML('afterend','<label style="display:block;width:100%;t
 $('hr').checked=ls('hadr','0')==='1';$('prl').hidden=$('hr').checked;
 $('hr').onchange=()=>{try{localStorage.setItem('hadr',$('hr').checked?'1':'0')}catch(e){}$('prl').hidden=$('hr').checked;const was=tOn;stop();fStop();tl?.dispose();tl=null;tlLoad=null;say(was?'اتغيّر الوضع، اضغط ابدأ':'')};
 $('hr').parentElement.insertAdjacentHTML('afterend','<label id="erl" style="display:block;width:100%;text-align:center;font-size:.85rem"><input type="checkbox" id="er"> كشف مبكر للكلمات</label>');
-$('er').checked=ls('early','1')==='1';$('er').onchange=()=>{try{localStorage.setItem('early',$('er').checked?'1':'0')}catch(e){}};
+$('er').checked=ls('early','0')==='1';$('er').onchange=()=>{try{localStorage.setItem('early',$('er').checked?'1':'0')}catch(e){}};
 // ===== إظهار أو إخفاء الآيات أثناء التسميع =====
 rb.insertAdjacentHTML('afterbegin','<label style="display:block;width:100%;text-align:center;font-size:.85rem"><input type="checkbox" id="hv"> إخفاء الآيات</label>');
 $('hv').checked=ls('hideAyat','1')==='1';
