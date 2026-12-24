@@ -163,12 +163,18 @@ const wordEl=l=>l&&$('q').querySelector(`.ay[data-y="${l.surah},${l.ayah}"]`)?.q
 function passage(){const w=left();if(!w)return null;const[surah,fromAyah]=w.closest('.ay').dataset.y.split(',').map(Number);
 const toAyah=Math.max(...[...$('q').querySelectorAll('.ay')].map(y=>y.dataset.y.split(',').map(Number)).filter(x=>x[0]==surah).map(x=>x[1]));return{surah,fromAyah,toAyah}}
 function upTo(el){for(const w of $('q').querySelectorAll('.w')){if(!w.classList.contains('ok')){w.classList.add('ok');w.scrollIntoView({block:'nearest'})}if(w===el)break}}
+function skipCheck(el){const[s,a]=el.closest('.ay').dataset.y.split(',').map(Number);
+ const m=E.get(`${s},${a},1`);if(m?.delete('skip'+a)&&!m.size)E.delete(`${s},${a},1`);
+ for(const y of $('q').querySelectorAll('.ay')){const[ys,ya]=y.dataset.y.split(',').map(Number);
+  if(ys===s&&ya>=tPass.fromAyah&&ya<a&&!heard.has(y.dataset.y)&&y.querySelectorAll('.w').length>=2&&y.querySelector('.w:not(.ok)'))add(`${s},${ya},1`,'skip'+ya,{c:'skipped_passage'})}
+ sync()}
 function onEv(e){
+ if(e.type==='capabilities'&&$('pr').checked&&!hadr()&&!(e.supported||[]).some(c=>!MS[c]))say('تنبيه: الموديل المحمّل مابيفحصش التجويد');
  // الحدر: اكشف بدري من غير انتظار التأكيد، بشرط إن القفزة صغيرة (لحد ٨ كلمات)
- if(e.type==='position'&&e.state!=='locked'&&hadr()&&$('er')?.checked){const hidden=[...$('q').querySelectorAll('.w:not(.ok)')].slice(0,12);
+ if(e.type==='position'&&e.state!=='locked'&&$('er')?.checked){const hidden=[...$('q').querySelectorAll('.w:not(.ok)')].slice(0,12);
   const far=(e.observed||[]).filter(o=>hidden.includes(wordEl(o.word))).sort((a,b)=>hidden.indexOf(wordEl(b.word))-hidden.indexOf(wordEl(a.word)))[0];
   if(far)e={...e,state:'locked',observed:[far]};else return}
- if(e.type==='position'&&e.state==='locked'){const el=wordEl(e.observed?.[0]?.word);if(!el)return;heard.add(el.closest('.ay').dataset.y);upTo(el);
+ if(e.type==='position'&&e.state==='locked'){const el=wordEl(e.observed?.[0]?.word);if(!el)return;skipCheck(el);heard.add(el.closest('.ay').dataset.y);upTo(el);
   const n=left();if(!n||+n.closest('.ay').dataset.y.split(',')[0]!==tPass.surah)tDrain()}
  else if(e.type==='checker')record(e);
 }
@@ -202,7 +208,7 @@ function add(k,id,x){if(isMem(x.c)&&$('q').classList.contains('shown'))return;if
 function record(e){const id=tGen+':'+e.id,l=e.location;
  if(e.state==='resolved'){for(const[k,m]of E){m.delete(id);if(!m.size)E.delete(k)}sync();return}
  if((e.state!=='confirmed'&&e.state!=='uncertain')||!l?.surah)return;if(!MS[e.errorClass]&&!catOn(e.errorClass))return;const n=l.word||1,c=e.errorClass;
- const unc=e.state==='uncertain',soft=unc||catOf(c)==='ghunna'&&!MS[c]&&n===words(l.surah,l.ayah)[1].filter(isW).length;
+ const unc=e.state==='uncertain'&&c!=='skipped_passage',soft=unc||catOf(c)==='ghunna'&&!MS[c]&&n===words(l.surah,l.ayah)[1].filter(isW).length;
  add(`${l.surah},${l.ayah},${n}`,id,{c,soft,exp:arTxt(e.expected),obs:arTxt(e.observed)});
  const el=wordEl({surah:l.surah,ayah:l.ayah,word:n});if(el)el.classList.add('ok');
  if(!unc&&!(isMem(c)&&$('q').classList.contains('shown')))say(info(c)[0]+(el?': '+el.textContent:''));sync()}
@@ -342,7 +348,6 @@ $('hr').onchange=()=>{try{localStorage.setItem('hadr',$('hr').checked?'1':'0')}c
 document.head.insertAdjacentHTML('beforeend','<style>#prl[hidden]{display:none!important}</style>');
 $('hr').parentElement.insertAdjacentHTML('afterend','<label id="erl" style="display:block;width:100%;text-align:center;font-size:.85rem"><input type="checkbox" id="er"> كشف مبكر للكلمات</label>');
 $('er').checked=ls('early','1')==='1';$('er').onchange=()=>{try{localStorage.setItem('early',$('er').checked?'1':'0')}catch(e){}};
-const syncEr=()=>$('erl').hidden=!$('hr').checked;syncEr();$('hr').addEventListener('change',syncEr);
 document.head.insertAdjacentHTML('beforeend','<style>#erl[hidden]{display:none!important}</style>');
 // ===== إظهار أو إخفاء الآيات أثناء التسميع =====
 rb.insertAdjacentHTML('afterbegin','<label style="display:block;width:100%;text-align:center;font-size:.85rem"><input type="checkbox" id="hv"> إخفاء الآيات</label>');
