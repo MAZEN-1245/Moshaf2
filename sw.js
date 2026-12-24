@@ -1,8 +1,8 @@
-// حفظ الصفحة ومكتبة تلاوة للعمل بدون نت (الموديل تخزنه المكتبة نفسها)
-const C='mushaf-v1';
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.add('./index.html')).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.pathname.endsWith('.onnx'))return;
- const own=u.origin===location.origin,lib=/(^|\.)(esm\.sh|fonts\.googleapis\.com|fonts\.gstatic\.com|tilawa\.dev)$/.test(u.hostname);if(!own&&!lib)return;
- const net=()=>fetch(r).then(res=>{if(res.ok){const copy=res.clone();caches.open(C).then(c=>c.put(r,copy))}return res});
- e.respondWith(own?net().catch(()=>caches.match(r).then(m=>m||caches.match('./index.html'))):caches.match(r).then(m=>m||net()))});
+const V='mushaf-v2',SHELL=['./','index.html','app.js','style.css','quran.json'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
+// الشبكة أولًا لملفات التطبيق، والكاش أولًا للخطوط ومكتبة التسميع
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url),own=u.origin===location.origin,ext=/fonts\.(googleapis|gstatic)\.com|esm\.sh/.test(u.host);
+ if(r.method!=='GET'||!(own||ext))return;
+ const net=()=>fetch(r).then(x=>{if(x.ok){const c=x.clone();caches.open(V).then(s=>s.put(r,c))}return x});
+ e.respondWith(own?net().catch(()=>caches.match(r,{ignoreSearch:true})):caches.match(r).then(m=>m||net()))});
